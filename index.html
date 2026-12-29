@@ -116,7 +116,7 @@ function copies(src,n){
   }
   return out;
 }
-function open(l,date,time){
+function openDlg(l,date,time){
   edit=l;
   const v=l||{name:'',date,time:time||'16:00',dur:60,price:'',paid:false};
   for(const k of ['name','date','time','dur','price'])$('f_'+k).value=v[k];
@@ -181,13 +181,13 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('[data-id],[data-pay],[data-rm],[data-d]');if(!b)return;
   const d=b.dataset;
   if(sel&&(d.id||d.d)){if(d.id){sel.has(d.id)?sel.delete(d.id):sel.add(d.id);render()}return}
-  if(d.id)open(find(d.id));
+  if(d.id)openDlg(find(d.id));
   else if(d.pay){const x=find(d.pay);commit([[x,{...x,paid:true}]])}
   else if(d.rm)commit([[find(d.rm),null]]);
-  else open(null,d.d,d.t);
+  else openDlg(null,d.d,d.t);
 });
 $('cal').onkeydown=e=>{if(e.key==='Enter'&&e.target.dataset.d)e.target.click()};
-$('add').onclick=()=>open(null,week<=today&&today<=plus(week,6)?today:week);
+$('add').onclick=()=>openDlg(null,week<=today&&today<=plus(week,6)?today:week);
 $('f_name').onchange=()=>{const p=lessons().filter(x=>x.name===$('f_name').value).pop();if(p&&!$('f_price').value){$('f_price').value=p.price;$('f_dur').value=p.dur}};
 $('close').onclick=()=>$('dlg').close();
 $('save').onclick=()=>{
