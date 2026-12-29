@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kalendarz korepetycji</title>
+<meta name="claude:search" content="Tygodniowy kalendarz korepetycji po polsku. Zapisuje się zajęcia, stawki i płatności, kopiuje tygodnie na kolejne i przegląda statystyki oraz koszty. Wygląda jak zeszyt w kratkę.">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#eef1f8;--card:#fff;--ink:#18213d;--mut:#65708e;--line:#e3e8f3;--blue:#3b4fd0;--soft:#eceefd;--no:#c0283a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0f1424;--card:#181f35;--ink:#eef1fb;--mut:#9da7c6;--line:#2a3352;--blue:#9aa8ff;--soft:#252e55;--no:#ff9ca6}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f1424;--card:#181f35;--ink:#eef1fb;--mut:#9da7c6;--line:#2a3352;--blue:#9aa8ff;--soft:#252e55;--no:#ff9ca6}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;padding:24px 16px;font:15px/1.45 "Atkinson Hyperlegible",system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+main{max-width:1200px;margin:auto}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}
+h1{margin:0;font-size:28px;letter-spacing:-.01em}h2{font-size:17px;margin:24px 0 10px}
+button,input,select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 13px}
+button{cursor:pointer}button:hover{border-color:var(--blue)}:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+.main{background:var(--blue);border-color:var(--blue);color:var(--card);font-weight:700}
+.tabs{display:flex;gap:4px;background:var(--soft);padding:4px;border-radius:14px}.tabs button{border:0;background:none}.tabs .on{background:var(--card);font-weight:700}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}#add{margin-left:auto}
+.wrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:16px}
+table{border-collapse:collapse;width:100%}td,th{padding:9px 14px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}tr:last-child>*{border-bottom:0}
+th{color:var(--mut);font-size:13px}
+#cal{min-width:860px;table-layout:fixed}#cal td{height:60px;padding:0;cursor:pointer;position:relative;border:1px solid var(--line)}#cal td:hover{background:var(--soft)}
+#cal th{border-bottom:1px solid var(--line);text-align:center;padding:10px 2px}#cal th:first-child{width:58px}#cal th.today{background:var(--blue);color:var(--card)}
+.l{position:absolute;z-index:1;display:flex;flex-direction:column;justify-content:flex-start;overflow:hidden;text-align:left;border:0;border-left:4px solid #a87800;border-radius:8px;background:#ffe066;color:#241c00;padding:2px 6px;font-size:12px;line-height:1.2;overflow-wrap:anywhere}
+.l.p{background:#9ec1ff;border-color:#1d4fd8;color:#101a36}.l.w{background:#ff9a9f;border-color:#b3142a;color:#35040a}
+.l.x{background:var(--card);border-color:var(--mut);color:var(--mut);text-decoration:line-through}.l.x *{text-decoration:line-through}.l.s{outline:3px solid var(--ink);outline-offset:-3px}
+.legend{display:flex;flex-wrap:wrap;gap:16px;margin:10px 2px;color:var(--mut);font-size:13px}.legend i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:6px;vertical-align:-1px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}.stats span{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;color:var(--mut)}.stats b{display:block;font-size:22px;color:var(--ink)}
+.chart{display:flex;gap:6px;height:150px;align-items:flex-end;background:var(--card);padding:12px;border:1px solid var(--line);border-radius:16px}.chart div{flex:1;text-align:center;font-size:11px}.chart i{display:block;background:var(--blue);border-radius:5px 5px 0 0}
+dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:20px;width:min(380px,94vw)}dialog::backdrop{background:rgba(10,15,30,.55)}
+dialog label{display:block;margin-bottom:8px}dialog input:not([type=checkbox]){width:100%}
+#msg{color:var(--no);font-weight:700}
+</style><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#3b4fd0">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+</head><body>
+<main><header><h1>Kalendarz korepetycji</h1><nav class="tabs"><button id="t1" class="on">Kalendarz</button><button id="t2">Księgowość</button></nav></header>
+<div class="bar"><button class="main" id="login" hidden>Zaloguj przez Google</button><button id="logout" hidden>Wyloguj</button><button id="imp" hidden>Importuj lekcje</button><input id="file" type="file" accept=".json" hidden></div>
+<div id="msg">Wczytuję dane…</div>
+<section id="v1">
+<div class="bar">
+<button id="prev" aria-label="Poprzedni tydzień">‹</button><select id="week" aria-label="Tydzień"></select><input id="year" type="number" style="width:90px" aria-label="Rok"><button id="next" aria-label="Następny tydzień">›</button><button id="now">Dziś</button>
+<button class="main" id="add">Dodaj zajęcia</button>
+</div>
+<div class="bar">Skopiuj ten tydzień na kolejne <input id="n" type="number" min="1" max="52" value="4" style="width:70px"> tyg. <button id="copy">Kopiuj</button><span id="info" role="status"></span></div>
+<div class="bar"><button id="pick">Zaznacz kilka lekcji</button><span id="tools" class="bar" style="margin:0" hidden><b id="cnt"></b><button id="allw">Cały tydzień</button><button data-bulk="paid">Zapłacone</button><button data-bulk="done">Odbyły się, niezapłacone</button><button data-bulk="no">Nie odbyły się</button><button data-bulk="reset">↺ Cofnij oznaczenie</button></span></div>
+<div class="bar"><button id="zo" aria-label="Pomniejsz plan">−</button><button id="zi" aria-label="Przybliż plan">+</button><button id="zf">Cały tydzień na ekranie</button></div>
+<div class="wrap" id="calw" style="touch-action:pan-x pan-y"><table id="cal"></table></div>
+
+<div class="legend"><span><i style="background:#ff9a9f"></i>Nadchodząca</span><span><i style="background:#ffe066"></i>Odbyta, niezapłacona</span><span><i style="background:#9ec1ff"></i>Zapłacona</span><span><i style="background:var(--mut)"></i>Nie odbyła się</span></div>
+</section>
+<section id="v2" hidden>
+<div class="bar"><select id="per" aria-label="Okres"><option value="m">Miesiąc wyświetlanego tygodnia</option><option value="y">Cały rok</option></select><b id="pl"></b></div>
+<div class="stats" id="stats"></div>
+<h2>Wpłaty w kolejnych miesiącach</h2><div class="chart" id="chart"></div>
+<h2>Uczniowie</h2><div class="wrap"><table id="stu"></table></div>
+<h2>Zaległe płatności (wszystkie)</h2><div class="wrap"><table id="debt"></table></div>
+<h2>Koszty</h2>
+<div class="bar"><input id="kd" type="date" aria-label="Data"><input id="kn" placeholder="Za co (np. tablet)"><input id="ka" type="number" min="0" placeholder="Kwota zł" style="width:110px"><button id="kadd">Dodaj koszt</button></div>
+<div class="wrap"><table id="costs"></table></div>
+
+</section></main>
+<dialog id="dlg">
+<label>Uczeń<input id="f_name" list="names"></label><datalist id="names"></datalist>
+<label>Data<input id="f_date" type="date"></label>
+<label>Godzina<input id="f_time" type="time"></label>
+<label>Czas (minuty)<input id="f_dur" type="number" min="15" step="15"></label>
+<label>Kwota (zł)<input id="f_price" type="number" min="0"></label>
+<label><input id="f_paid" type="checkbox"> Zapłacone</label>
+<label id="rl">Powtórz też przez kolejne tygodnie (ile)<input id="f_rep" type="number" min="0" max="52"></label>
+<div id="quick" class="bar"><button data-st="paid">✓ Odbyła się, zapłacone</button><button data-st="done">Odbyła się, niezapłacone</button><button data-st="no">✗ Nie odbyła się</button><button data-st="reset">↺ Cofnij oznaczenie</button></div>
+<div id="err" style="color:var(--no)"></div>
+<div class="bar"><button class="main" id="save">Zapisz</button><button id="close">Anuluj</button><button id="del">Usuń</button><button id="delF">Usuń to i przyszłe nieopłacone</button></div>
+</dialog>
+
+<script>
+const $=id=>document.getElementById(id), pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>new Date(s+'T12:00');
+const plus=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return iso(d)};
+const monday=s=>plus(s,-((parse(s).getDay()+6)%7));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const zl=n=>Number(n||0).toLocaleString('pl-PL',{maximumFractionDigits:2})+' zł';
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const today=iso(new Date());
+let week=monday(today), months={}, col=null, ready=false, edit=null, sel=null, chain=Promise.resolve();
+
+const all=()=>Object.values(months).flatMap(m=>Object.values(m));
+const lessons=()=>all().filter(x=>!x.cost).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+
+// zmiany: [[stary, nowy]] ; zapis po jednym dokumencie na miesiąc
+function commit(changes){
+  if(!ready){$('msg').textContent='Dane jeszcze się nie wczytały, zmiana nie została zapisana.';return}
+  const dirty=new Set();
+  for(const [o,n] of changes){
+    if(o){const k=o.date.slice(0,7);delete months[k][o.id];dirty.add(k)}
+    if(n){const k=n.date.slice(0,7);(months[k]||(months[k]={}))[n.id]=n;dirty.add(k)}
+  }
+  render();
+  for(const k of dirty){
+    const data={items:{...months[k]}};
+    chain=chain.then(()=>col?col.doc(k).set(data):localStorage.setItem('korki',JSON.stringify(months)))
+      .catch(()=>{$('msg').textContent='Nie udało się zapisać. Odśwież stronę i spróbuj ponownie.'});
+  }
+}
+function copies(src,n){
+  const have=new Set(lessons().map(x=>x.date+x.time+x.name)),out=[];
+  for(const s of src)for(let i=1;i<=n;i++){
+    const c={...s,id:uid(),date:plus(s.date,7*i),paid:false};
+    delete c.done;
+    if(!have.has(c.date+c.time+c.name))out.push([null,c]);
+  }
+  return out;
+}
+function open(l,date,time){
+  edit=l;
+  const v=l||{name:'',date,time:time||'16:00',dur:60,price:'',paid:false};
+  for(const k of ['name','date','time','dur','price'])$('f_'+k).value=v[k];
+  $('f_paid').checked=v.paid;$('f_rep').value=0;$('err').textContent='';
+  $('del').hidden=$('delF').hidden=$('quick').hidden=!l;
+  $('dlg').showModal();
+}
+function render(){
+  const days=[...Array(7)].map((_,i)=>plus(week,i)), th=plus(week,3), y=+th.slice(0,4);
+  let first=plus(monday(y+'-01-04'),0),opts='';
+  for(let i=0;i<53;i++){
+    const m=plus(first,7*i);if(+plus(m,3).slice(0,4)!==y)break;
+    opts+=`<option value="${m}">Tydz. ${i+1}: ${m.slice(8)}.${m.slice(5,7)} – ${plus(m,6).slice(8)}.${plus(m,6).slice(5,7)}</option>`;
+  }
+  $('week').innerHTML=opts;$('week').value=week;$('year').value=y;
+  const L=lessons(), W=L.filter(x=>days.includes(x.date)), hs=W.map(x=>+x.time.slice(0,2));
+  const mins=x=>+x.time.slice(0,2)*60+ +x.time.slice(3), endH=W.map(x=>Math.min(23,Math.ceil((mins(x)+ +x.dur)/60)-1)), pos={};
+  // nakładające się zajęcia stają obok siebie
+  for(const d of days){
+    let g=[],ends=[],last=0;
+    const flush=()=>{for(const i of g)pos[i][1]=ends.length;g=[];ends=[]};
+    for(const x of W.filter(x=>x.date===d)){
+      const s=mins(x);if(s>=last)flush();
+      let k=ends.findIndex(e=>e<=s);if(k<0)k=ends.length;
+      ends[k]=s+ +x.dur;last=Math.max(last,ends[k]);pos[x.id]=[k,1];g.push(x.id);
+    }
+    flush();
+  }
+  const box=x=>{const [k,n]=pos[x.id];return `top:${mins(x)%60/60*61}px;height:${x.dur/60*61-1}px;left:${k/n*100}%;width:${100/n}%`};
+  const until=x=>{const e=(mins(x)+ +x.dur)%1440;return pad(Math.floor(e/60))+':'+pad(e%60)};
+  let h='<tr><th></th>'+days.map((d,i)=>`<th class="${d===today?'today':''}">${['Pon','Wt','Śr','Czw','Pt','Sob','Niedz'][i]} ${d.slice(8)}.${d.slice(5,7)}</th>`).join('')+'</tr>';
+  for(let r=Math.min(8,...hs);r<=Math.max(21,...hs,...endH);r++){
+    h+=`<tr><th>${r}:00</th>`+days.map(d=>`<td tabindex="0" data-d="${d}" data-t="${pad(r)}:00">`+W.filter(x=>x.date===d&&+x.time.slice(0,2)===r).map(x=>`<button class="l ${x.done===false?'x':x.paid?'p':x.done?'':'w'} ${sel&&sel.has(x.id)?'s':''}" style="${box(x)}" data-id="${x.id}" title="${x.time}–${until(x)} ${esc(x.name)}, ${zl(x.price)}"><b>${x.time}–${until(x)} ${esc(x.name)}</b><span>${zl(x.price)}, ${x.done===false?'nie odbyła się':x.paid?'✓ zapłacone':x.done?'niezapłacone':'zaplanowana'}</span></button>`).join('')+'</td>').join('')+'</tr>';
+  }
+  $('cal').innerHTML=h;
+  $('tools').hidden=!sel;$('pick').textContent=sel?'Zakończ zaznaczanie':'Zaznacz kilka lekcji';
+  if(sel)$('cnt').textContent='Zaznaczone: '+sel.size;
+
+  const yearMode=$('per').value==='y', key=yearMode?String(y):th.slice(0,7);
+  const P=L.filter(x=>x.date.startsWith(key)&&x.done!==false), K=all().filter(x=>x.cost&&x.date.startsWith(key));
+  const sum=a=>a.reduce((s,x)=>s+ +x.price,0), paid=P.filter(x=>x.paid), un=P.filter(x=>!x.paid);
+  const hours=P.reduce((s,x)=>s+ +x.dur,0)/60;
+  $('pl').textContent=yearMode?'Rok '+y:parse(key+'-01').toLocaleDateString('pl-PL',{month:'long',year:'numeric'});
+  $('stats').innerHTML=[['Wpłacone',zl(sum(paid))],['Zaległe',zl(sum(un.filter(x=>x.done)))],['Zaplanowane / do potwierdzenia',zl(sum(un.filter(x=>!x.done)))],['Odwołane',L.filter(x=>x.date.startsWith(key)&&x.done===false).length],['Koszty',zl(sum(K))],['Zysk (wpłaty − koszty)',zl(sum(paid)-sum(K))],['Zajęcia',P.length],['Godziny',hours.toLocaleString('pl-PL')],['Średnia stawka za godz.',zl(hours?sum(P)/hours:0)]].map(([a,b])=>`<span>${a}<b>${b}</b></span>`).join('');
+
+  const M=[...Array(12)].map((_,i)=>sum(L.filter(x=>x.paid&&x.date.startsWith(y+'-'+pad(i+1))))), max=Math.max(1,...M);
+  $('chart').innerHTML=M.map((v,i)=>`<div title="${zl(v)}">${v?Math.round(v):''}<i style="height:${v/max*90}px"></i>${i+1}</div>`).join('');
+
+  const S={};for(const x of P){const s=S[x.name]||(S[x.name]=[0,0,0]);s[0]++;s[x.paid?1:2]+= +x.price}
+  $('stu').innerHTML='<tr><th>Uczeń</th><th>Zajęcia</th><th>Wpłacone</th><th>Nieopłacone</th></tr>'+Object.entries(S).sort((a,b)=>b[1][1]-a[1][1]).map(([n,s])=>`<tr><td>${esc(n)}</td><td>${s[0]}</td><td>${zl(s[1])}</td><td>${zl(s[2])}</td></tr>`).join('');
+  $('debt').innerHTML=L.filter(x=>x.done&&!x.paid).map(x=>`<tr><td>${x.date}</td><td>${esc(x.name)}</td><td>${zl(x.price)}</td><td><button data-pay="${x.id}">Oznacz jako zapłacone</button></td></tr>`).join('')||'<tr><td>Brak zaległości.</td></tr>';
+  $('costs').innerHTML=K.map(x=>`<tr><td>${x.date}</td><td>${esc(x.name)}</td><td>${zl(x.price)}</td><td><button data-rm="${x.id}">Usuń</button></td></tr>`).join('')||'<tr><td>Brak kosztów w tym okresie.</td></tr>';
+  $('names').innerHTML=[...new Set(L.map(x=>x.name))].map(n=>`<option value="${esc(n)}">`).join('');
+}
+function mark(x,s){
+  const n={...x,done:s!=='no',paid:s==='paid'};
+  if(s==='reset')delete n.done;
+  return n;
+}
+const find=id=>all().find(x=>x.id===id);
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-id],[data-pay],[data-rm],[data-d]');if(!b)return;
+  const d=b.dataset;
+  if(sel&&(d.id||d.d)){if(d.id){sel.has(d.id)?sel.delete(d.id):sel.add(d.id);render()}return}
+  if(d.id)open(find(d.id));
+  else if(d.pay){const x=find(d.pay);commit([[x,{...x,paid:true}]])}
+  else if(d.rm)commit([[find(d.rm),null]]);
+  else open(null,d.d,d.t);
+});
+$('cal').onkeydown=e=>{if(e.key==='Enter'&&e.target.dataset.d)e.target.click()};
+$('add').onclick=()=>open(null,week<=today&&today<=plus(week,6)?today:week);
+$('f_name').onchange=()=>{const p=lessons().filter(x=>x.name===$('f_name').value).pop();if(p&&!$('f_price').value){$('f_price').value=p.price;$('f_dur').value=p.dur}};
+$('close').onclick=()=>$('dlg').close();
+$('save').onclick=()=>{
+  const v={id:edit?edit.id:uid(),series:edit?edit.series:uid(),name:$('f_name').value.trim(),date:$('f_date').value,time:$('f_time').value,dur:+$('f_dur').value||60,price:+$('f_price').value||0,paid:$('f_paid').checked};
+  if(edit&&edit.done!==undefined&&!(v.paid&&edit.done===false))v.done=edit.done;
+  if(!v.name||!v.date||!v.time){$('err').textContent='Wpisz ucznia, datę i godzinę.';return}
+  commit([[edit,v],...copies([v],Math.min(52,+$('f_rep').value||0))]);
+  week=monday(v.date);render();$('dlg').close();
+};
+$('quick').onclick=e=>{
+  const s=e.target.dataset.st;if(!s)return;
+  commit([[edit,mark(edit,s)]]);$('dlg').close();
+};
+$('del').onclick=()=>{commit([[edit,null]]);$('dlg').close()};
+$('delF').onclick=()=>{commit(lessons().filter(x=>x.id===edit.id||(x.series===edit.series&&x.date>edit.date&&!x.paid)).map(x=>[x,null]));$('dlg').close()};
+$('copy').onclick=()=>{
+  const c=copies(lessons().filter(x=>x.date>=week&&x.date<=plus(week,6)),Math.min(52,+$('n').value||0));
+  if(c.length)commit(c);
+  $('info').textContent=c.length?'Skopiowano zajęć: '+c.length:'Nie ma nic nowego do skopiowania.';
+};
+$('kadd').onclick=()=>{
+  const k={id:uid(),cost:true,date:$('kd').value,name:$('kn').value.trim(),price:+$('ka').value};
+  if(k.date&&k.name&&k.price>0){commit([[null,k]]);$('kn').value=$('ka').value=''}
+};
+$('pick').onclick=()=>{sel=sel?null:new Set();render()};
+$('allw').onclick=()=>{lessons().filter(x=>x.date>=week&&x.date<=plus(week,6)).forEach(x=>sel.add(x.id));render()};
+$('tools').addEventListener('click',e=>{
+  const s=e.target.dataset.bulk;if(!s||!sel.size)return;
+  const list=[...sel].map(find).filter(Boolean);sel.clear();
+  commit(list.map(x=>[x,mark(x,s)]));render();
+});
+const go=w=>{if(sel)sel.clear();week=w;$('info').textContent='';render()};
+$('prev').onclick=()=>go(plus(week,-7));$('next').onclick=()=>go(plus(week,7));
+$('now').onclick=()=>go(monday(today));$('week').onchange=e=>go(e.target.value);
+$('year').onchange=e=>{if(e.target.value>2000)go(monday(e.target.value+'-01-04'))};
+$('per').onchange=render;
+let z=1,pinch=0,z0=1;
+const zoom=v=>{z=Math.min(2,Math.max(.35,v));$('cal').style.zoom=z;try{localStorage.setItem('zoom',z)}catch(e){}};
+try{zoom(+localStorage.getItem('zoom')||1)}catch(e){}
+$('zo').onclick=()=>zoom(z-.15);$('zi').onclick=()=>zoom(z+.15);
+$('zf').onclick=()=>zoom($('calw').clientWidth/862);
+const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+$('calw').addEventListener('touchstart',e=>{if(e.touches.length===2){pinch=dist(e.touches);z0=z}},{passive:true});
+$('calw').addEventListener('touchmove',e=>{if(e.touches.length===2&&pinch){e.preventDefault();zoom(z0*dist(e.touches)/pinch)}},{passive:false});
+$('calw').addEventListener('touchend',()=>pinch=0);
+const tab=a=>{$('v1').hidden=!a;$('v2').hidden=a;$('t1').className=a?'on':'';$('t2').className=a?'':'on'};
+$('t1').onclick=()=>tab(true);$('t2').onclick=()=>tab(false);$('kd').value=today;
+render();
+
+firebase.initializeApp({apiKey:"AIzaSyB1PG9s_tcJzRN18J8k4GwsVOZ0yz_pfjU",authDomain:"korki-86039.firebaseapp.com",projectId:"korki-86039",storageBucket:"korki-86039.firebasestorage.app",messagingSenderId:"1073808348334",appId:"1:1073808348334:web:ce62cdd6a397098638093f"});
+const auth=firebase.auth();let stop=null;
+auth.onAuthStateChanged(u=>{
+  if(stop){stop();stop=null}
+  months={};ready=false;col=null;render();
+  $('login').hidden=!!u;$('logout').hidden=$('imp').hidden=!u;
+  $('msg').textContent=u?'Wczytuję dane…':'Zaloguj się, żeby zobaczyć swoje lekcje.';
+  if(!u)return;
+  col=firebase.firestore().collection('users/'+u.uid+'/months');
+  stop=col.onSnapshot({includeMetadataChanges:true},s=>{
+    if(s.metadata.fromCache)return;
+    months={};s.docs.forEach(x=>months[x.id]={...x.data().items});
+    ready=true;$('msg').textContent='';render();
+  },e=>{$('msg').textContent='Błąd bazy danych: '+e.code});
+});
+$('login').onclick=()=>auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>{$('msg').textContent='Logowanie nieudane: '+e.code});
+$('logout').onclick=()=>auth.signOut();
+$('imp').onclick=()=>$('file').click();
+$('file').onchange=async e=>{
+  try{
+    const data=JSON.parse(await e.target.files[0].text()), have=new Set(all().map(x=>x.id));
+    const add=Object.values(data.months).flatMap(m=>Object.values(m)).filter(x=>!have.has(x.id));
+    if(!ready)throw 0;
+    commit(add.map(x=>[null,x]));$('msg').textContent='Zaimportowano: '+add.length;
+  }catch(err){$('msg').textContent='Nie udało się zaimportować pliku.'}
+  e.target.value='';
+};
+</script></body></html>
